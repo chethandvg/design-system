@@ -1,0 +1,832 @@
+/* SPDX-License-Identifier: Apache-2.0
+   SPDX-FileCopyrightText: 2026 Chethan Dandebala Venkatarama
+
+   The kit: the light formula, the controls, the shared module frame and the stage. Components read
+   role tokens only (tokens.css). Everything sizes itself by its container; whatever a hand works is
+   at least --dj-target on its smallest side. A module's own layout lives in its own sheet, in layer
+   "modules" (style() adds it). The focus ring stands outside the layers, at the end of this file,
+   so that nothing written in a layer can take it away. */
+@layer tokens, base, controls, modules, sheets;
+
+@property --f { syntax: "<number>"; inherits: true; initial-value: 0.5; }
+@property --lv { syntax: "<number>"; inherits: true; initial-value: 0; }
+@property --spread { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+@layer base {
+  *, *::before, *::after { box-sizing: border-box; }
+
+  :root {
+    --pill: 100vmax; /* a round end: a shape, not a radius a theme chooses */
+    background: var(--dj-ground);
+    color: var(--dj-ink);
+    font-family: var(--dj-font-label);
+    font-size: 100%;
+    line-height: 1.2;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body { margin: 0; }
+  button { font: inherit; color: inherit; }
+
+  /* The light formula, once: hue from where the frequency sits, strength from the level. A light
+     with no level is not there at all (its first twentieth fades it in), so --lamp shows the unlit
+     lamp of the body underneath: nothing has colour before it has sounded. */
+  .dj-lit {
+    --light: oklch(
+      calc(var(--dj-rest-l) + (var(--dj-light-l) + var(--dj-light-tilt) * (var(--f) - 0.5) - var(--dj-rest-l)) * var(--lv))
+      calc(var(--dj-light-c) * var(--lv))
+      calc(var(--dj-hue-lo) + (var(--dj-hue-hi) - var(--dj-hue-lo)) * var(--f))
+      / calc(var(--lv) * 20));
+    --lamp: linear-gradient(var(--light), var(--light)) var(--dj-unlit);
+  }
+
+  .dj-sr,
+  dj-place > .dj-c-label {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  /* A printed label: the one style of every name on the desk. */
+  .dj-label,
+  .dj-c-label,
+  .dj-key .dj-cap,
+  .dj-clip,
+  .dj-r-label,
+  .dj-legend-name,
+  .dj-scale b,
+  .dj-power-slot b {
+    font-size: var(--dj-t-1);
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  /* A well: sunk into the body, with its far wall and a fine rim. */
+  :is(dj-wave, .dj-meter-well, .dj-slot, .dj-ramp, .dj-power-slot, .dj-port, .dj-hub) {
+    background: var(--dj-well);
+    box-shadow: inset 0 var(--deep, var(--dj-stroke-2)) 0 var(--dj-pit), inset 0 0 0 var(--dj-stroke) var(--dj-line);
+  }
+}
+
+@layer controls {
+  /* --- the seat and its cap: every touched part is a cap that stands proud of its seat ---------- */
+  .dj-seat {
+    position: relative;
+    isolation: isolate;
+    display: block;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    border-radius: var(--r, var(--dj-r-2));
+    background: none;
+    --travel: 4px;
+    --lift: var(--travel);
+    transition: translate var(--dj-slow) var(--dj-spring), transform var(--dj-slow) var(--dj-spring);
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dj-seat::before,
+  .dj-seat::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+  }
+  .dj-seat::before { background: var(--dj-cap-wall); }
+  .dj-seat::after {
+    z-index: -1;
+    box-shadow: var(--dj-shadow-1);
+    transition: opacity var(--dj-base) var(--dj-ease);
+  }
+  .dj-cap {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 100%;
+    border-radius: inherit;
+    background: var(--dj-raise);
+    box-shadow: var(--dj-bevel);
+    color: var(--dj-ink); /* text on a cap is always full ink: a cap has no room for a second tone */
+    transform: translateY(calc(var(--lift) * -1));
+    transition: transform var(--dj-slow) var(--dj-spring), background-color var(--dj-slow) var(--dj-ease);
+  }
+  /* At rest a cap sits flush in the body: no wall, no shadow, one surface. */
+  [data-flush] .dj-seat.dj-seat { --lift: 0px; }
+  [data-flush] .dj-seat::after { opacity: 0; }
+  [data-flush] .dj-cap { background: var(--dj-body); }
+  [data-flush] .dj-pipe { --lv: 0 !important; } /* and no light in its lamp, whatever its state */
+  /* while a module stands up or lies down, its caps keep step with the light that passes */
+  [data-turning] :is(.dj-seat, .dj-cap) { transition-duration: var(--dj-base); }
+
+  /* --- keys ------------------------------------------------------------------------------------ */
+  dj-button { display: grid; min-inline-size: var(--dj-target); min-block-size: var(--dj-target); }
+  .dj-key { inline-size: 100%; block-size: 100%; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  .dj-key .dj-cap { padding-inline: 8px; white-space: nowrap; }
+  .dj-key:is([aria-pressed="true"], [aria-checked="true"]) { --lift: calc(var(--travel) * 0.3); }
+  .dj-key:active,
+  .dj-cell[data-down] { --lift: 0.5px; }
+  .dj-key.dj-key[aria-disabled="true"] { --lift: 0px; cursor: default; }
+  :is(.dj-key:active, .dj-cell[data-down], [data-held]) .dj-cap { transition-duration: var(--dj-fast); transition-timing-function: var(--dj-ease); }
+  dj-button[size="l"] .dj-key { --travel: 5px; }
+  dj-button[size="l"] .dj-cap { font-size: var(--dj-t-2); font-weight: 800; }
+  dj-button[size="xl"] .dj-key { --travel: 6px; }
+  dj-button[size="xl"] .dj-cap { font-size: var(--dj-t-3); font-weight: 900; }
+  :is(dj-button[glyph], .dj-track) .dj-key .dj-cap { padding: 0; font-family: var(--dj-font-num); font-size: var(--dj-t-3); }
+  /* an arrow drawn, not typed: it points back unless the key says forth */
+  .dj-arrow { inline-size: 11px; block-size: 14px; background: currentColor; clip-path: polygon(0 50%, 100% 0, 100% 100%); }
+  dj-button[arrow="forth"] .dj-arrow { scale: -1 1; }
+
+  /* A light pipe: a slot in a cap. A state lamp has no frequency, so its light has no hue. */
+  .dj-pipe {
+    position: absolute;
+    inset-block-start: 7px;
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    inline-size: min(46%, 26px);
+    block-size: 5px;
+    border-radius: var(--pill);
+    background: var(--lamp);
+    transition: --lv var(--dj-base) var(--dj-ease);
+  }
+  .dj-pipe:not(.dj-hue) { --dj-light-c: 0; }
+  .dj-key:has(.dj-pipe) .dj-cap { padding-block-start: 8px; }
+  dj-button:is([size="l"], [size="xl"]) .dj-pipe { inset-block-start: 9px; inline-size: 38px; block-size: 6px; }
+
+  /* one of a few: a row of keys, of which one stays down */
+  dj-choice { display: grid; gap: 6px; align-content: start; min-inline-size: 0; }
+  .dj-options { display: flex; flex-wrap: wrap; gap: 8px; }
+  .dj-options .dj-key { flex: 1 1 auto; inline-size: auto; block-size: auto; min-inline-size: var(--dj-target); min-block-size: var(--dj-target); }
+
+  /* --- the one continuous control: knob, fader, ring and place are skins of a native range ------ */
+  .dj-c-value {
+    font-family: var(--dj-font-num);
+    font-size: var(--dj-t-1);
+    font-stretch: 87.5%;
+    font-variant-numeric: tabular-nums;
+    color: var(--dj-ink-2);
+    white-space: nowrap;
+  }
+  /* the standing sign of fine mode: the value is underlined for as long as it lasts */
+  [data-fine] > .dj-c-value { color: var(--dj-ink); text-decoration: underline; text-decoration-thickness: var(--dj-stroke-2); text-underline-offset: 3px; }
+  .dj-c-body { position: relative; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  /* the whole control is the target: its name and its number as well as its cap */
+  :is(dj-knob, dj-fader) > * { touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+  :is(dj-knob, dj-fader)[data-flat] > * { touch-action: pan-y; } /* a slide that lies flat lets the page scroll up and down */
+  [data-held] > * { cursor: grabbing; }
+  .dj-native {
+    position: absolute;
+    inset: 0;
+    inline-size: 100%;
+    block-size: 100%;
+    margin: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+  [data-snap] :is(.dj-notch, .dj-slide) { transition: transform var(--dj-slow) var(--dj-spring); }
+  [data-home] .dj-seat.dj-seat { --lift: 0px; } /* held long enough: letting go now goes back to the default */
+
+  /* The scale: every tick stands at a real value (--p is its place, 0 to 1). In fine mode (Shift, or
+     a slow drag) the scale spreads around the value, the ticks between appear and every mark shows
+     its number, like a ruler under a glass. A tick fades where the scale ends (--o); its number
+     never fades: it is there in full or not at all. */
+  .dj-ticks {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    transition: --spread var(--dj-slow) var(--dj-spring);
+  }
+  [data-fine] .dj-ticks { --spread: 1; }
+  .dj-ticks i {
+    position: absolute;
+    border-radius: var(--pill);
+    --ink: var(--dj-ink-3);
+    --k: 1;
+    --tone: color-mix(in oklch, var(--ink) calc(var(--o) * 100%), transparent);
+    background: var(--tone);
+  }
+  .dj-ticks i[data-between] { --k: var(--spread); }
+  .dj-ticks i[data-d] { --ink: var(--dj-ink); }
+  .dj-ticks i[data-n]::after {
+    content: attr(data-n);
+    position: absolute;
+    font-family: var(--dj-font-num);
+    font-size: var(--dj-t-1);
+    font-stretch: 75%;
+    font-style: normal;
+    font-weight: 500;
+    line-height: 1;
+    color: var(--dj-ink-2);
+    white-space: nowrap;
+    opacity: clamp(0, calc(var(--o) * 1000), 1);
+  }
+  .dj-ticks i[data-quiet]::after { opacity: calc(clamp(0, var(--o) * 1000, 1) * var(--spread)); }
+
+  /* A straight run: a slot, its scale and a cap that slides along it. It is the body of a fader, of
+     a knob in its slider skin, and the track a knob opens under a finger. Upright, or flat where
+     its parent carries data-flat (the kit sets that from the shape of the run's own box). */
+  .dj-run { position: relative; container-type: size; --cap-l: 28px; --len: calc(100cqb - var(--cap-l)); }
+  .dj-slot {
+    position: absolute;
+    inset-block: 4px;
+    inset-inline-start: calc(50% - 6px);
+    display: flex;
+    gap: 2px;
+    inline-size: 12px;
+    padding: 3px;
+    border-radius: var(--pill);
+    --deep: calc(var(--dj-stroke) * 2);
+  }
+  .dj-slot > i { flex: 1; border-radius: var(--pill); background: var(--lamp); } /* the light of a short slider lies in its slot, low to high */
+  .dj-slide {
+    position: absolute;
+    inset: 0 0 auto;
+    block-size: var(--cap-l);
+    transform: translateY(calc((1 - var(--v)) * var(--len)));
+  }
+  .dj-run .dj-seat { position: absolute; inset: 0 9px; --r: var(--dj-r-1); --travel: 3px; translate: 0 var(--lift); }
+  .dj-run .dj-notch {
+    position: absolute;
+    inset-block-start: calc(50% - 1.5px);
+    inset-inline: 7px;
+    block-size: 3px;
+    border-radius: var(--pill);
+    background: var(--dj-ink);
+  }
+  .dj-run > .dj-ticks { inset: calc(var(--cap-l) / 2) 0 auto; block-size: 0; }
+  .dj-run > .dj-ticks i {
+    inset: -1px 0 auto;
+    block-size: 2px;
+    --w: 5px;
+    background: linear-gradient(90deg, var(--tone) 0 var(--w), transparent 0 calc(100% - var(--w)), var(--tone) 0);
+    --at: calc(var(--v) + (var(--p) - var(--v)) * (1 + var(--spread) * 1.5));
+    transform: translateY(calc((1 - var(--at)) * var(--len)));
+    --o: clamp(0, clamp(0, (0.53 - max(var(--at) - 0.5, 0.5 - var(--at))) * 30, 1) * var(--k), 1);
+  }
+  .dj-run > .dj-ticks i[data-between] { --w: 3px; }
+  /* a mark with a number is a long one, and stands clear of it: a ruler, not a minus sign */
+  .dj-run > .dj-ticks i:is([data-d], [data-n]) { --w: 10px; }
+  .dj-run > .dj-ticks i[data-n]::after { inset-block-start: 50%; inset-inline-end: calc(100% + 6px); translate: 0 -50%; }
+
+  [data-flat] > .dj-run { --len: calc(100cqi - var(--cap-l)); }
+  [data-flat] > .dj-run > .dj-slot { inset: calc(50% - 6px) 4px auto; inline-size: auto; block-size: 12px; }
+  [data-flat] > .dj-run > .dj-slide { inset: 0 auto 0 0; inline-size: var(--cap-l); block-size: auto; transform: translateX(calc(var(--v) * var(--len))); }
+  [data-flat] > .dj-run .dj-seat { inset: 5px 0; translate: 0 calc(var(--lift) / 2); }
+  [data-flat] > .dj-run .dj-notch { inset: 7px calc(50% - 1.5px); inline-size: 3px; block-size: auto; }
+  [data-flat] > .dj-run > .dj-ticks { inset: 0 auto 0 calc(var(--cap-l) / 2); inline-size: 0; block-size: auto; }
+  [data-flat] > .dj-run > .dj-ticks i {
+    inset: 0 auto 0 -1px;
+    inline-size: 2px;
+    block-size: auto;
+    background: linear-gradient(0deg, var(--tone) 0 var(--w), transparent 0 calc(100% - var(--w)), var(--tone) 0);
+    transform: translateX(calc(var(--at) * var(--len)));
+  }
+  [data-flat] > .dj-run > .dj-ticks i[data-n]::after { inset: calc(100% + 5px) auto auto 50%; translate: -50% 0; }
+  /* side by side, a number too close to the one before it waits for fine mode (range.js, FLAT_GAP) */
+  [data-flat] > .dj-run > .dj-ticks i[data-tight]::after { opacity: calc(clamp(0, var(--o) * 1000, 1) * var(--spread)); }
+
+  /* fader: upright; it lies flat where its run is made wider than high (the attribute "flat" does
+     that, and so may a module's own layout: inline-size 100%, block-size var(--dj-target)). */
+  dj-fader { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 6px; }
+  dj-fader > .dj-c-label,
+  .dj-clip { display: flex; align-items: center; min-block-size: 15px; }
+  dj-fader > .dj-run { inline-size: 64px; block-size: var(--track, 146px); }
+  dj-fader[scale]:not([data-flat]) > .dj-run { margin-inline-start: 26px; }
+  dj-fader[flat] > .dj-run { inline-size: 100%; block-size: var(--dj-target); }
+  dj-fader[data-flat] { justify-items: stretch; }
+  :is(dj-fader, dj-knob)[scale][data-flat] > .dj-run { margin-block-end: 17px; }
+
+  /* knob: a cap in a collar of light. --knob is its box; its numbers stand just outside it, where a
+     numbered tick gives way to its number. Its name and value stand beside it, or above and below
+     it (attribute "stack", and by itself in a module narrower than 240 px). */
+  dj-knob {
+    position: relative;
+    display: grid;
+    grid-template: "body label" 1fr "body value" 1fr / auto minmax(0, 1fr);
+    column-gap: 10px;
+    row-gap: 3px;
+    min-block-size: var(--dj-target);
+    --knob: 80px;
+  }
+  dj-knob > .dj-c-label { grid-area: label; align-self: end; font-size: var(--dj-t-2); font-weight: 800; }
+  dj-knob > .dj-c-value { grid-area: value; align-self: start; }
+  dj-knob > .dj-c-body { grid-area: body; }
+  dj-knob[stack] { grid-template: "label" auto "body" auto "value" auto / minmax(0, 1fr); justify-items: center; text-align: center; }
+  .dj-dial { inline-size: var(--knob); block-size: var(--knob); border-radius: 50%; }
+  dj-knob[scale] > .dj-dial { margin: 12px 14px 2px; }
+  .dj-dial .dj-seat { position: absolute; inset: 21%; border-radius: 50%; translate: 0 calc(var(--lift) / 2); }
+  .dj-halo { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; }
+  .dj-halo path { fill: none; stroke: var(--dj-unlit); stroke-linecap: round; }
+  .dj-halo path.dj-lit { stroke: var(--light); }
+  .dj-dial .dj-notch {
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    transform: rotate(calc((var(--v) - 0.5) * 270deg));
+  }
+  .dj-dial .dj-notch::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 4px;
+    inset-inline-start: calc(50% - 2px);
+    inline-size: 4px;
+    block-size: 13px;
+    border-radius: var(--pill);
+    background: var(--dj-ink);
+  }
+  .dj-dial > .dj-ticks i {
+    inset-block-start: 50%;
+    inset-inline-start: 50%;
+    inline-size: 2px;
+    block-size: 5px;
+    margin: -2.5px 0 0 -1px;
+    --a: calc((var(--v) - 0.5) * 270 + (var(--p) - var(--v)) * 270 * (1 + var(--spread) * 1.5));
+    transform: rotate(calc(var(--a) * 1deg)) translateY(calc(var(--knob) * -0.465));
+    --o: clamp(0, clamp(0, (142 - max(var(--a), -1 * var(--a))) / 10, 1) * var(--k), 1);
+  }
+  .dj-dial > .dj-ticks i[data-n]:not([data-quiet]) { background: none; }
+  .dj-dial > .dj-ticks i[data-n]::after {
+    inset-block-end: calc(100% + 2px);
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    rotate: calc(var(--a) * -1deg);
+  }
+  /* the slider skin: a short slide with its light in the slot (where the desk asks for sliders) */
+  dj-knob[data-flat] { grid-template: "label value" auto "body body" auto / minmax(0, 1fr) auto; gap: 4px 8px; justify-items: stretch; text-align: start; }
+  dj-knob[data-flat] > .dj-c-label { font-size: var(--dj-t-1); font-weight: 700; }
+  dj-knob[data-flat] > .dj-c-value { align-self: end; }
+  dj-knob[data-flat] > .dj-run { inline-size: 100%; min-inline-size: 96px; block-size: var(--dj-target); }
+
+  /* The track a knob opens: a straight slide under the finger, upright, or flat where there is no
+     room upward. While a finger slides, it is only the slide and the value above the finger; after
+     a tap it stays, with a plus and a minus key and a scale that can be tapped. */
+  .dj-track {
+    position: absolute;
+    z-index: 30;
+    display: grid;
+    grid-template: "run" auto / auto;
+    gap: 8px;
+    inline-size: max-content;
+    padding: 52px 14px 14px 42px;
+    border-radius: var(--dj-r-2);
+    background: var(--dj-body);
+    box-shadow: var(--dj-bevel), 0 0 0 var(--dj-stroke) var(--dj-line), var(--dj-shadow-2);
+  }
+  .dj-track[hidden] { display: none; }
+  .dj-track > .dj-run { grid-area: run; inline-size: 64px; block-size: calc(200px + var(--cap-l)); }
+  .dj-track > .dj-key { display: none; inline-size: var(--dj-target); block-size: var(--dj-target); }
+  .dj-track[data-kept] { grid-template: "run up" 1fr "run down" 1fr / auto var(--dj-target); }
+  .dj-track[data-kept] > .dj-key { display: block; }
+  .dj-track > [data-step="1"] { grid-area: up; align-self: start; }
+  .dj-track > [data-step="-1"] { grid-area: down; align-self: end; }
+  .dj-track[data-flat] { padding: 52px 14px 32px; }
+  .dj-track[data-flat] > .dj-run { inline-size: min(200px + var(--cap-l), var(--room, 100vw) - 2 * var(--dj-target) - 48px); block-size: var(--dj-target); }
+  .dj-track[data-flat][data-kept] { grid-template: "down run up" auto / var(--dj-target) auto var(--dj-target); align-items: center; }
+  .dj-track[data-flat] > .dj-key { align-self: center; }
+  .dj-bubble {
+    position: absolute;
+    inset-block-end: calc(100% + 20px);
+    inset-inline-start: 50%;
+    translate: -50% 0;
+    padding: 5px 8px;
+    border-radius: var(--dj-r-1);
+    background: var(--dj-ink);
+    color: var(--dj-body);
+    font-family: var(--dj-font-num);
+    font-size: var(--dj-t-2);
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+    line-height: 1;
+    white-space: nowrap;
+  }
+
+  /* ring: the clock of the bar, as a wheel. Its rim is slotted and carries the bar's waveform; its
+     finger dimple is beat one and travels past the beat marks printed on the body; its hub counts.
+     It is the slider for the place in the track, with its two Nudge keys under it. A hand drags it
+     straight, sideways, so a finger that moves up or down scrolls the page. */
+  dj-ring {
+    display: grid;
+    grid-template: "label label" auto "body body" auto "back forth" auto / 1fr 1fr;
+    justify-items: center;
+    gap: 6px 8px;
+  }
+  dj-ring > .dj-c-label { grid-area: label; }
+  :is(dj-ring, dj-place) > .dj-c-value { display: none; }
+  dj-ring > [data-way="back"] { grid-area: back; justify-self: stretch; }
+  dj-ring > [data-way="forth"] { grid-area: forth; justify-self: stretch; }
+  dj-ring > .dj-c-body {
+    grid-area: body;
+    inline-size: var(--ring, 128px);
+    block-size: var(--ring, 128px);
+    border-radius: 50%;
+    touch-action: pan-y;
+    cursor: ew-resize;
+  }
+  dj-ring .dj-c-body > .dj-seat { position: absolute; inset: 12px; border-radius: 50%; --travel: 5px; translate: 0 calc(var(--lift) / 2); }
+  dj-ring[data-held] .dj-c-body > .dj-seat { --lift: 2px; }
+  dj-ring canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border-radius: 50%; }
+  .dj-wheel { position: absolute; inset: 0; border-radius: 50%; pointer-events: none; }
+  .dj-wheel i { position: absolute; inset: 0; transform: rotate(calc(var(--b) * 90deg)); }
+  .dj-wheel i::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 24.5%;
+    inset-inline-start: calc(50% - 2px);
+    inline-size: 4px;
+    block-size: 4px;
+    border-radius: 50%;
+    background: var(--dj-ink-2);
+  }
+  .dj-wheel i:first-child::before {
+    inset-block-start: 19%;
+    inset-inline-start: 43%;
+    inline-size: 14%;
+    block-size: 14%;
+    background: var(--dj-well);
+    box-shadow: inset 0 0 0 var(--dj-stroke) var(--dj-line);
+  }
+  .dj-hub {
+    position: absolute;
+    inset: 35%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    font-family: var(--dj-font-num);
+    font-size: var(--dj-t-3);
+    font-weight: 800;
+    line-height: 1;
+  }
+  .dj-beatmark { position: absolute; inset: 0; pointer-events: none; transform: rotate(calc(var(--b) * 90deg)); }
+  .dj-beatmark::before {
+    content: "";
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-start: calc(50% - 3px);
+    inline-size: 6px;
+    block-size: 6px;
+    border-radius: 50%;
+    box-shadow: inset 0 0 0 calc(var(--dj-stroke) * 1.5) var(--dj-ink-3);
+  }
+  /* beat one is a bar, not a dot: it is also the mark the music passes */
+  .dj-beatmark:first-child::before {
+    inset-block-start: -2px;
+    inset-inline-start: calc(50% - 2.5px);
+    inline-size: 5px;
+    block-size: 9px;
+    border-radius: var(--pill);
+    box-shadow: inset 0 0 0 5px var(--dj-ink-3);
+  }
+  .dj-beatmark[data-on]::before { box-shadow: inset 0 0 0 5px var(--dj-ink); }
+
+  /* place: the slider for the place in the track, laid over the whole-track waveform */
+  dj-place,
+  dj-place > .dj-c-body { position: absolute; inset: 0; border-radius: inherit; }
+  dj-place > .dj-c-body { cursor: pointer; touch-action: pan-y; }
+
+  /* --- displays -------------------------------------------------------------------------------- */
+  dj-wave {
+    position: relative;
+    display: block;
+    min-block-size: 28px;
+    border-radius: var(--dj-r-2);
+    container-type: inline-size;
+  }
+  dj-wave[mode="whole"] { min-block-size: var(--dj-target); }
+  dj-wave canvas { position: absolute; inset: 0; inline-size: 100%; block-size: 100%; border-radius: inherit; }
+  .dj-playmark {
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: -1.5px;
+    inline-size: 3px;
+    background: var(--dj-ink);
+    pointer-events: none;
+  }
+  .dj-playmark::before,
+  .dj-playmark::after {
+    content: "";
+    position: absolute;
+    inset-inline-start: -5px;
+    inline-size: 13px;
+    block-size: 8px;
+    background: var(--dj-ink);
+  }
+  .dj-playmark::before { inset-block-start: 0; border-radius: 0 0 var(--dj-r-1) var(--dj-r-1); }
+  .dj-playmark::after { inset-block-end: 0; border-radius: var(--dj-r-1) var(--dj-r-1) 0 0; }
+  .dj-parts { position: absolute; inset: 0 0 auto; block-size: 20px; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+  .dj-parts li {
+    position: absolute;
+    inset-block-start: 6px;
+    inset-inline-start: calc(var(--from) * 100% + 5px);
+    font-family: var(--dj-font-num);
+    font-size: var(--dj-t-1);
+    font-weight: 500;
+    font-stretch: 75%;
+    line-height: 1;
+    color: var(--dj-ink-2);
+    white-space: nowrap;
+  }
+  .dj-parts li[data-now] { font-weight: 800; color: var(--dj-ink); }
+  /* where the names would touch, only the part that is playing is named */
+  @container (max-width: 360px) {
+    .dj-parts li:not([data-now]) { visibility: hidden; }
+  }
+
+  dj-meter { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 6px; }
+  .dj-meter-well {
+    position: relative;
+    inline-size: 64px;
+    align-self: stretch;
+    min-block-size: 96px;
+    border-radius: var(--dj-r-1);
+  }
+  .dj-meter-well canvas { position: absolute; inset: 0 0 auto; inline-size: 100%; block-size: calc(100% - 18px); }
+  .dj-meter-bands {
+    position: absolute;
+    inset: auto 6px 4px;
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+    font-family: var(--dj-font-num);
+    font-size: var(--dj-t-1);
+    font-weight: 600;
+    line-height: 1;
+    text-align: center;
+    color: var(--dj-ink-2);
+  }
+  /* Danger is not a hue: an empty triangle fills with full-strength light, and the word is underlined. */
+  .dj-clip { gap: 6px; }
+  .dj-clip i {
+    position: relative;
+    inline-size: 16px;
+    block-size: 14px;
+    clip-path: polygon(50% 0, 100% 100%, 0 100%);
+    background: var(--dj-ink-2);
+  }
+  .dj-clip i::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    clip-path: polygon(50% 33%, 76% 86%, 24% 86%);
+    background: color-mix(in oklch, var(--dj-white) calc(var(--lv) * 100%), var(--dj-body));
+  }
+  .dj-clip[data-on] i { background: var(--dj-white); }
+  .dj-clip[data-on] { text-decoration: underline; text-decoration-thickness: var(--dj-stroke-2); text-underline-offset: 3px; }
+
+  dj-readout { display: grid; gap: 4px; align-content: end; min-inline-size: 0; }
+  .dj-r-label { color: var(--dj-ink-2); white-space: nowrap; }
+  .dj-r-value { font-family: var(--dj-font-num); font-size: var(--dj-t-3); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; }
+  .dj-r-value b { font-weight: 500; }
+  .dj-r-value small { font-size: var(--dj-t-1); font-stretch: 87.5%; color: var(--dj-ink-2); }
+  /* big: what is read from a step away (tempo, time left, a level). It grows with its module, and
+     grows large on a screen worked with whole hands. */
+  dj-readout[big] .dj-r-value { font-size: clamp(var(--dj-t-3), 5cqi, var(--dj-t-4)); font-stretch: 75%; }
+  [data-dj-touch] dj-readout[big] .dj-r-value { font-size: clamp(var(--dj-t-4), 7.5cqi, var(--dj-t-5)); }
+  /* a calm notice: the label says it and the number is underlined; nothing blinks */
+  dj-readout[data-notice] .dj-r-label { color: var(--dj-ink); }
+  dj-readout[data-notice] .dj-r-value b { text-decoration: underline; text-decoration-thickness: var(--dj-stroke-2); text-underline-offset: 4px; }
+
+  /* --- the one grid of toggles: a pad travels with the finger, a step stays down ---------------- */
+  dj-grid { display: grid; grid-template-columns: repeat(var(--cols, 4), minmax(0, 1fr)); gap: var(--dj-gap); }
+  .dj-cell { min-block-size: var(--dj-target); --travel: 6px; }
+  .dj-key.dj-cell .dj-cap { align-content: center; gap: 3px; padding: 17px 4px 6px; font-size: var(--dj-t-2); font-weight: 800; letter-spacing: 0.03em; } /* its text starts under its light */
+  .dj-cell small { font-family: var(--dj-font-num); font-size: var(--dj-t-1); font-weight: 500; font-stretch: 75%; letter-spacing: 0; text-transform: none; }
+  .dj-cell small:empty { display: none; }
+  .dj-cell .dj-pipe { inline-size: min(56%, 64px); block-size: 6px; transition: none; }
+  /* a step that is on carries a mark of ink as well as its travel; the play column is underlined */
+  dj-grid[mode="steps"] .dj-cell[aria-pressed="true"] .dj-pipe { outline: calc(var(--dj-stroke) * 2) solid var(--dj-ink); }
+  .dj-cell[data-now] .dj-cap { box-shadow: var(--dj-bevel), inset 0 calc(var(--dj-stroke-2) * -1) 0 var(--dj-ink); }
+
+  /* --- cable: three light pipes, low, mid and high --------------------------------------------- */
+  dj-cable { position: absolute; inset: 0; z-index: 3; pointer-events: none; --strand: 5px; }
+  dj-cable[hidden] { display: none; }
+  dj-cable svg { display: block; inline-size: 100%; block-size: 100%; overflow: visible; }
+  dj-cable path { fill: none; stroke-width: var(--strand); stroke-linecap: round; stroke-linejoin: round; }
+  .dj-sleeve { stroke: var(--dj-line); stroke-width: calc(var(--strand) + 2 * var(--dj-stroke)); }
+  .dj-strand { stroke: var(--dj-unlit); }
+  .dj-strand-lit { stroke: var(--light); }
+
+  /* --- legend: the colour code, printed beside its own ramp ------------------------------------ */
+  dj-legend { display: grid; grid-template-columns: min-content minmax(0, 1fr); align-items: center; column-gap: 14px; container-type: inline-size; }
+  .dj-legend-name { font-weight: 800; line-height: 1.3; }
+  .dj-legend-body { grid-column: 2; display: grid; gap: 3px; }
+  .dj-ramp {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 2px;
+    block-size: 18px;
+    padding: 5px 5px 4px;
+    border-radius: var(--dj-r-1);
+    --deep: calc(var(--dj-stroke) * 2);
+  }
+  .dj-ramp i { border-radius: calc(var(--dj-r-1) / 3); background: var(--lamp); }
+  .dj-scale { position: relative; block-size: 28px; margin-inline: 5px; }
+  .dj-scale b,
+  .dj-scale small { position: absolute; white-space: nowrap; }
+  .dj-scale b {
+    inset-block-start: 0;
+    inset-inline-start: calc(var(--from) * 100% + 1px);
+    inline-size: calc((var(--to) - var(--from)) * 100% - 2px);
+    padding-block-start: 2px;
+    border-block-start: var(--dj-stroke-2) solid var(--dj-ink);
+    font-weight: 800;
+    line-height: 1;
+  }
+  .dj-scale small {
+    inset-block-end: 0;
+    inset-inline-start: calc(var(--at) * 100%);
+    translate: -50% 0;
+    font-family: var(--dj-font-num);
+    font-size: var(--dj-t-1);
+    font-stretch: 75%;
+    line-height: 1;
+    color: var(--dj-ink-2);
+  }
+  .dj-scale small:first-of-type { translate: 0 0; }
+  .dj-scale small:last-of-type { translate: -100% 0; }
+  @container (max-width: 300px) {
+    .dj-legend-name { display: none; }
+  }
+}
+
+@layer modules {
+  /* --- the stage: it owns a rig; cables between its modules are laid over it -------------------- */
+  dj-stage { position: relative; display: block; min-inline-size: 0; }
+
+  /* --- the shell: a moulded slab with grain, a front wall and its shadow on the table ---------- */
+  .dj-shell {
+    position: relative;
+    isolation: isolate;
+    margin-block-end: var(--dj-thick);
+    border-radius: var(--dj-r-3);
+    background: var(--dj-body);
+    box-shadow: var(--dj-bevel), 0 var(--dj-thick) 0 var(--dj-body-wall);
+  }
+  .dj-shell::before,
+  .dj-shell::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    pointer-events: none;
+  }
+  .dj-shell::before { z-index: -1; background: var(--dj-grain); opacity: var(--dj-grain-k); }
+  .dj-shell::after { inset-block: var(--dj-thick) calc(var(--dj-thick) * -1); z-index: -2; box-shadow: var(--dj-shadow-2); } /* its shadow, under the wall */
+
+  /* --- the shared frame: the silk-screened letter and name, pips, a power switch, ports -------- */
+  .dj-module {
+    display: grid;
+    grid-template-rows: auto minmax(0, 1fr);
+    gap: var(--dj-gap);
+    min-inline-size: 0;
+    padding: var(--dj-pad);
+    container: dj-module / inline-size;
+    transform-origin: var(--grow-from, 50% 50%); /* a desk may say which neighbour a module grows out of */
+    transition: opacity var(--dj-slow) var(--dj-ease), scale var(--dj-slow) var(--dj-spring);
+  }
+  /* "fill": the desk gives the module a cell of a set height; it fills it and may choose its form by height too */
+  .dj-module[fill] { block-size: calc(100% - var(--dj-thick)); container-type: size; }
+  /* not in the rig (or not yet a module at all): no box. A module that arrives grows; one that leaves shrinks away. */
+  [module][data-empty],
+  [module]:not(:defined) { display: none; }
+  .dj-module:is([data-enter], [data-leave]) { opacity: 0; scale: 0.92; }
+  .dj-module[data-leave] { pointer-events: none; }
+  .dj-module:has([data-open]) { z-index: 6; } /* the track a knob opened lies over the neighbours */
+  .dj-module[data-dj-broken] { outline: var(--dj-stroke-2) dashed var(--dj-ink); }
+  .dj-m-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; min-block-size: 48px; min-inline-size: 0; }
+  .dj-m-letter { font-family: var(--dj-font-display); font-size: var(--dj-t-5); font-weight: 900; line-height: 0.74; }
+  .dj-m-name {
+    display: grid;
+    gap: 8px;
+    font-family: var(--dj-font-display);
+    font-size: var(--dj-t-3);
+    font-weight: 900;
+    line-height: 1;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+  .dj-pips { display: flex; gap: 5px; }
+  .dj-pips i { inline-size: 9px; block-size: 9px; border-radius: 50%; background: var(--dj-ink); }
+  .dj-power {
+    position: relative;
+    order: 2;
+    display: grid;
+    place-items: center;
+    min-inline-size: 72px;
+    min-block-size: var(--dj-target);
+    margin-inline-start: auto;
+    padding: 0;
+    border: 0;
+    border-radius: var(--dj-r-2);
+    background: none;
+    cursor: pointer;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .dj-power-slot { position: relative; display: block; inline-size: 70px; block-size: 30px; border-radius: var(--dj-r-2); }
+  .dj-power-slot b {
+    position: absolute;
+    inset-block: 2px 0;
+    display: grid;
+    place-items: center;
+    inline-size: 38px;
+    letter-spacing: 0.04em;
+    color: var(--dj-ink);
+    transition: opacity var(--dj-base) var(--dj-ease);
+  }
+  .dj-power-slot b:first-child { inset-inline-start: 2px; }
+  .dj-power-slot b:nth-child(2) { inset-inline-end: 2px; }
+  .dj-power[aria-checked="true"] b:nth-child(2),
+  .dj-power[aria-checked="false"] b:first-child { opacity: 0; }
+  .dj-power .dj-seat { position: absolute; inset: 5px auto 3px 4px; inline-size: 26px; --r: calc(var(--dj-r-2) - 4px); --travel: 3px; }
+  .dj-power[aria-checked="true"] .dj-seat { transform: translateX(36px); }
+  .dj-module[data-power="off"] :is(.dj-m-letter, .dj-m-name, .dj-label, .dj-c-label, .dj-r-value, .dj-m-title) { color: var(--dj-ink-2); }
+  .dj-module[data-power="off"] .dj-pips i { background: var(--dj-ink-2); }
+
+  /* in edit mode (data-dj-edit on the desk) every module shows a grip and a Remove key */
+  .dj-m-edit { order: 2; display: none; gap: 8px; }
+  [data-dj-edit] .dj-m-edit { display: flex; }
+  .dj-m-edit .dj-key { inline-size: auto; min-inline-size: var(--dj-target); block-size: var(--dj-target); }
+  .dj-grip { cursor: grab; touch-action: none; }
+  .dj-grip i { inline-size: 12px; block-size: 19px; background: radial-gradient(circle, currentColor 1.5px, transparent 2px) 0 0 / 7px 7px; }
+
+  /* a narrow module (a channel strip): the name steps down, then the letter, and a knob stacks */
+  @container dj-module (max-width: 339px) {
+    .dj-m-name { font-size: var(--dj-t-2); }
+  }
+  @container dj-module (max-width: 239px) {
+    .dj-m-head { gap: 8px 10px; }
+    .dj-m-letter { font-size: var(--dj-t-4); line-height: 0.8; }
+    dj-knob:not([data-flat]) { grid-template: "label" auto "body" auto "value" auto / minmax(0, 1fr); justify-items: center; text-align: center; --knob: 64px; }
+  }
+
+  .dj-m-body { display: grid; min-inline-size: 0; }
+
+  /* the teaching caption: one short true sentence, shown only where the desk is in Learn mode */
+  .dj-m-caption {
+    display: none;
+    align-self: start;
+    margin: 0;
+    padding-inline-start: 10px;
+    border-inline-start: var(--dj-stroke-2) solid var(--dj-ink-3);
+    font-family: var(--dj-font-num);
+    font-size: var(--dj-t-1);
+    font-stretch: 87.5%;
+    line-height: 1.45;
+    color: var(--dj-ink-2);
+  }
+  [data-dj-learn] .dj-m-caption { display: block; }
+
+  /* a port: the socket a cable plugs into, in the rim of its module, on the edge the module (or the
+     desk, with --ports) says; --port moves it along that edge */
+  .dj-port { position: absolute; z-index: 2; border-radius: var(--dj-r-1); --deep: calc(var(--dj-stroke) * 2); inline-size: 9px; block-size: 36px; inset-block-start: var(--port, 50%); translate: 0 -50%; }
+  .dj-port[data-edge="left"] { inset-inline-start: 0; }
+  .dj-port[data-edge="right"] { inset-inline-end: 0; }
+  .dj-port:is([data-edge="top"], [data-edge="bottom"]) { inline-size: 36px; block-size: 9px; inset-block-start: auto; inset-inline-start: var(--port, 50%); translate: -50% 0; }
+  .dj-port[data-edge="top"] { inset-block-start: 0; }
+  .dj-port[data-edge="bottom"] { inset-block-end: 0; }
+
+  /* Less motion: what a state change moved now changes in place and cross-fades, with no travel. */
+  :root[data-dj-motion="reduced"] :is(.dj-seat, .dj-cap, .dj-notch, .dj-slide, .dj-ticks) { transition-property: background-color, opacity; transition-timing-function: var(--dj-ease); }
+  :root[data-dj-motion="reduced"] .dj-module { transition-property: opacity; }
+  :root[data-dj-motion="reduced"] .dj-module:is([data-enter], [data-leave]) { scale: none; }
+}
+
+/* --- The two-tone focus ring: ink between two bands of the opposite tone. Never removed. ----------
+   Outside the layers, so no outline or shadow a module writes in a layer can take it away. On a key
+   it is drawn round the seat and its raised cap together; on a round control round the whole
+   control, outside its collar of light. data-focus is set by the control while its native input
+   shows focus (no :has() is needed). */
+.dj-key:focus-visible { outline: none; }
+.dj-key:focus-visible > .dj-cap::after,
+[data-focus] > .dj-run .dj-cap::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  inset-block-end: calc(var(--lift) * -1);
+  z-index: 2;
+  border-radius: inherit;
+  pointer-events: none;
+}
+.dj-key:focus-visible > .dj-cap::after,
+[data-focus] > .dj-run .dj-cap::after,
+[data-focus] > .dj-c-body:not(.dj-run),
+.dj-power:focus-visible {
+  outline: var(--dj-stroke-2) solid var(--dj-focus);
+  outline-offset: var(--dj-stroke-2);
+  box-shadow: 0 0 0 calc(var(--dj-stroke-2) * 2 + var(--dj-stroke) * 2) var(--dj-focus-2);
+}
+
+/* Forced colours (Windows contrast themes): the place of every control and the state of every
+   toggle stay drawn; the lights and the canvases keep their own colours. */
+@media (forced-colors: active) {
+  .dj-lit, .dj-pipe, .dj-halo, .dj-slot > i, .dj-ramp, dj-cable, canvas { forced-color-adjust: none; }
+  .dj-dial .dj-notch::before, .dj-run .dj-notch, .dj-pips i, .dj-playmark, .dj-playmark::before, .dj-playmark::after { background: CanvasText; }
+  .dj-ticks i { --ink: CanvasText; }
+  .dj-cap, .dj-slot, .dj-power-slot, dj-wave, .dj-meter-well, .dj-shell, .dj-track { border: 1px solid CanvasText; }
+  .dj-key:is([aria-pressed="true"], [aria-checked="true"]) > .dj-cap, .dj-power[aria-checked="true"] .dj-cap { border: 3px solid Highlight; }
+}

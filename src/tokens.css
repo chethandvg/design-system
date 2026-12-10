@@ -1,0 +1,217 @@
+/* SPDX-License-Identifier: Apache-2.0
+   SPDX-FileCopyrightText: 2026 Chethan Dandebala Venkatarama
+
+   Tokens of the kit. Three things are chosen apart, each by one attribute on the root element:
+     data-dj-theme   olive | putty | graphite | clay   (none: olive in the dark, putty in the light)
+     data-dj-ramp    spectrum | blue-yellow | one-hue
+     data-dj-motion  full | reduced                    (set by setMotion in theme.js)
+   A theme writes SEEDS only: a body colour, an ink colour, whether the body is a light one, the
+   three numbers of a light that no colour can be asked for, and its character (one radius, the
+   depth of a wall, the strength of the grain, a spring). One shared block derives every role token
+   of the contract from them. A theme editor writes seeds; components read roles.
+
+   What a theme may not break: text holds 4.5 : 1 (text on a cap is always --dj-ink), a full light
+   holds 3 : 1 against --dj-well on every ramp, and so does an unlit pipe (--dj-pipe).
+
+   Two more attributes may stand on the root or on any desk:
+     data-dj-touch      a screen worked with whole hands (the long and the tall form): targets of
+                        56 px and large read-outs (it does not choose the skin of a knob)
+     data-dj-controls   knobs | sliders: the person's own choice; without it, sliders */
+@layer tokens, base, controls, modules, sheets;
+
+/* The numbers of the light formula are registered, so a theme may write them as a calculation and
+   canvas drawing still reads plain numbers. */
+@property --dj-rest-l { syntax: "<number>"; inherits: true; initial-value: 0.26; }
+@property --dj-light-l { syntax: "<number>"; inherits: true; initial-value: 0.8; }
+@property --dj-light-c { syntax: "<number>"; inherits: true; initial-value: 0.145; }
+@property --dj-hue-lo { syntax: "<number>"; inherits: true; initial-value: 28; }
+@property --dj-hue-hi { syntax: "<number>"; inherits: true; initial-value: 305; }
+@property --dj-light-tilt { syntax: "<number>"; inherits: true; initial-value: 0; }
+
+@layer tokens {
+  /* --- ramps: how frequency becomes hue ------------------------------------------------------- */
+  :root,
+  :root[data-dj-ramp="spectrum"] {
+    --dj-hue-lo: 28;
+    --dj-hue-hi: 305;
+    --dj-light-tilt: 0;
+  }
+  /* For people who cannot tell red from green: blue is low, yellow is high, and high is lighter. */
+  :root[data-dj-ramp="blue-yellow"] {
+    --dj-hue-lo: 264;
+    --dj-hue-hi: 98;
+    --dj-light-tilt: 0.18;
+  }
+  /* One hue: level and place say everything. */
+  :root[data-dj-ramp="one-hue"] {
+    --dj-hue-lo: 205;
+    --dj-hue-hi: 205;
+    --dj-light-tilt: 0;
+  }
+
+  /* --- themes: seeds only --------------------------------------------------------------------- */
+  /* Olive: the dark body, printed in putty. Also what the page wears before a theme is chosen. */
+  :root,
+  :root[data-dj-theme="olive"] {
+    color-scheme: dark;
+    --seed-body: oklch(0.425 0.042 124);
+    --seed-ink: oklch(0.94 0.035 96);
+    --seed-light: 0;
+    --seed-lit: 0.8;
+    --dj-rest-l: 0.26;
+    --dj-light-c: 0.145;
+    --seed-radius: 12px;
+    --seed-thick: 8px;
+    --seed-grain: 1;
+    --seed-drop: 0.165;
+    --seed-slow: 280ms;
+  }
+  /* Graphite: a dry slate on a page that is not black. Sharp corners, a thin wall, little grain,
+     and caps that arrive without a bounce. */
+  :root[data-dj-theme="graphite"] {
+    color-scheme: dark;
+    --seed-body: oklch(0.44 0.016 250);
+    --seed-ink: oklch(0.955 0.01 240);
+    --seed-light: 0;
+    --seed-lit: 0.83;
+    --dj-rest-l: 0.26;
+    --dj-light-c: 0.15;
+    --seed-radius: 6px;
+    --seed-thick: 5px;
+    --seed-grain: 0.45;
+    --seed-drop: 0.12;
+    --seed-slow: 220ms;
+    --seed-spring: cubic-bezier(0.2, 0.8, 0.2, 1);
+  }
+  /* Putty: the light body, printed in olive. Rounder and calmer. */
+  :root[data-dj-theme="putty"] {
+    color-scheme: light;
+    --seed-body: oklch(0.875 0.02 90);
+    --seed-ink: oklch(0.29 0.035 126);
+    --seed-light: 1;
+    --seed-lit: 0.46;
+    --dj-rest-l: 0.76;
+    --dj-light-c: 0.13;
+    --seed-radius: 15px;
+    --seed-thick: 6px;
+    --seed-grain: 0.58;
+    --seed-drop: 0.165;
+    --seed-slow: 280ms;
+  }
+  /* Clay: a warm, thick body between light and dark, printed in a dark brown. Round and slow. */
+  :root[data-dj-theme="clay"] {
+    color-scheme: light;
+    --seed-body: oklch(0.795 0.048 44);
+    --seed-ink: oklch(0.235 0.032 36);
+    --seed-light: 1;
+    --seed-lit: 0.385;
+    --dj-rest-l: 0.68;
+    --dj-light-c: 0.14;
+    --seed-radius: 18px;
+    --seed-thick: 11px;
+    --seed-grain: 0.8;
+    --seed-drop: 0.165;
+    --seed-slow: 295ms;
+  }
+  /* No theme chosen and the system is light: putty (its seeds once more; a media query cannot share a rule). */
+  @media (prefers-color-scheme: light) {
+    :root:not([data-dj-theme]) {
+      color-scheme: light;
+      --seed-body: oklch(0.875 0.02 90);
+      --seed-ink: oklch(0.29 0.035 126);
+      --seed-light: 1;
+      --seed-lit: 0.46;
+      --dj-rest-l: 0.76;
+      --dj-light-c: 0.13;
+      --seed-radius: 15px;
+      --seed-thick: 6px;
+      --seed-grain: 0.58;
+    }
+  }
+
+  /* --- roles: derived once, for every body ---------------------------------------------------- */
+  :root {
+    --seed-font-a: "Unbounded", "Arial Rounded MT Bold", "Trebuchet MS", system-ui, sans-serif;
+    --seed-font-b: "Martian Mono", ui-monospace, "Cascadia Mono", Consolas, monospace;
+    --seed-spring: cubic-bezier(0.3, 1.5, 0.5, 1);
+    /* a dark body casts a strong shadow and shines little; a light body the other way round */
+    --seed-shade: calc(0.45 - 0.25 * var(--seed-light));
+    --seed-shine: calc(0.14 + 0.56 * var(--seed-light));
+
+    /* surfaces; what stands proud shows its front wall, what is sunk shows its far wall */
+    --dj-ground: oklch(from var(--seed-body) calc(l - var(--seed-drop) + 0.09 * var(--seed-light)) c h);
+    --dj-body: var(--seed-body);
+    --dj-well: oklch(from var(--seed-body) calc(l - 0.11 + 0.025 * var(--seed-light)) c h);
+    --dj-raise: oklch(from var(--seed-body) calc(l + 0.075 - 0.02 * var(--seed-light)) c h);
+    --dj-body-wall: oklch(from var(--dj-body) calc(l - 0.12) c h);
+    --dj-cap-wall: oklch(from var(--dj-raise) calc(l - 0.15) c h);
+    --dj-pit: oklch(from var(--dj-well) calc(l - 0.07) c h);
+
+    --dj-ink: var(--seed-ink);
+    --dj-ink-2: color-mix(in oklch, var(--seed-ink) calc(84% + 2% * var(--seed-light)), var(--seed-body));
+    --dj-ink-3: color-mix(in oklch, var(--seed-ink) calc(60% + 10% * var(--seed-light)), var(--seed-body));
+    --dj-line: color-mix(in oklch, var(--seed-ink) calc(26% + 2% * var(--seed-light)), var(--seed-body));
+
+    /* light. A full light holds 3 : 1 against the well: on a light body the tilt of a ramp may only
+       make a light stronger than --seed-lit, never weaker. */
+    --dj-light-l: calc(var(--seed-lit) - 0.5 * var(--dj-light-tilt) * var(--seed-light));
+    --dj-unlit: oklch(from var(--seed-body) var(--dj-rest-l) calc(c * 0.5) h); /* a lamp with no light in it */
+    --dj-pipe: color-mix(in oklch, var(--seed-ink) calc(56% + 4% * var(--seed-light)), var(--dj-well)); /* an unlit pipe in a display */
+    /* full-strength light, for danger: the tone furthest from the body (white on a dark body, full ink on a light one) */
+    --dj-white: oklch(from var(--seed-ink) calc(0.985 - 0.835 * var(--seed-light)) 0.01 h);
+
+    /* the focus ring: ink between two bands of the opposite tone */
+    --dj-focus: var(--seed-ink);
+    --dj-focus-2: oklch(from var(--seed-body) calc(0.17 + 0.825 * var(--seed-light)) calc(c * 0.6) h);
+
+    --dj-r-1: calc(var(--seed-radius) * 0.5);
+    --dj-r-2: var(--seed-radius);
+    --dj-r-3: calc(var(--seed-radius) * 2.2);
+    --dj-stroke: 1px;
+    --dj-stroke-2: 3px;
+
+    --dj-font-label: var(--seed-font-a);
+    --dj-font-num: var(--seed-font-b);
+    --dj-font-display: var(--seed-font-a);
+    --dj-t-1: 0.6875rem;
+    --dj-t-2: 0.8125rem;
+    --dj-t-3: 1rem;
+    --dj-t-4: 1.625rem;
+    --dj-t-5: 4rem;
+
+    --dj-gap: 12px;
+    --dj-pad: 20px;
+    --dj-target: 44px; /* the smallest side of anything a hand works */
+
+    --dj-thick: var(--seed-thick); /* how far a body stands off the table */
+    --dj-shade: oklch(0 0 0 / var(--seed-shade)); /* the colour of a contact shadow */
+    --dj-shadow-1: 0 1px 0 var(--dj-shade), 0 4px 5px -2px var(--dj-shade);
+    --dj-shadow-2: 0 2px 0 var(--dj-shade), 0 10px 12px -5px var(--dj-shade);
+    --dj-bevel: inset 0 1px 0 oklch(1 0 0 / var(--seed-shine)), inset 0 -1px 0 oklch(0 0 0 / calc(var(--seed-shade) * 0.45));
+    /* the fine grain of a moulded panel: one small tile of noise, weaker on a light body */
+    --dj-grain: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='1.15' numOctaves='2' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0.62 0 0 0 -0.225'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+    --dj-grain-k: var(--seed-grain);
+
+    --dj-fast: 90ms;
+    --dj-base: 180ms;
+    --dj-slow: var(--seed-slow);
+    --dj-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+    --dj-spring: var(--seed-spring);
+  }
+
+  /* A cap that springs back has weight: one overshoot, then it settles. Clay's is heavier. */
+  @supports (transition-timing-function: linear(0, 1)) {
+    :root {
+      --seed-spring: linear(0, 0.22 6%, 0.62 14%, 0.93 22%, 1.08 30%, 1.115 37%, 1.09 45%, 1.03 56%, 0.995 68%, 0.99 78%, 1);
+    }
+    :root[data-dj-theme="clay"] {
+      --seed-spring: linear(0, 0.16 6%, 0.5 15%, 0.86 25%, 1.07 34%, 1.15 42%, 1.14 50%, 1.07 61%, 1.01 72%, 0.985 83%, 1);
+    }
+  }
+
+  /* --- a hand, not a mouse: larger targets ---------------------------------------------------- */
+  @media (pointer: coarse) {
+    :root { --dj-target: 56px; }
+  }
+  [data-dj-touch] { --dj-target: 56px; }
+}

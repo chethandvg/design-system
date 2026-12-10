@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Design system: every control</title>
+  <!-- SPDX-License-Identifier: Apache-2.0 -->
+  <script>
+    // ?all keeps what is off screen drawing too (for a picture of the whole page); before the elements are made.
+    if (new URLSearchParams(location.search).has("all")) document.documentElement.dataset.djDraw = "all";
+  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Martian+Mono:wdth,wght@75..112.5,100..800&family=Unbounded:wght@200..900&display=swap">
+  <link rel="stylesheet" href="../src/tokens.css">
+  <link rel="stylesheet" href="../src/kit.css">
+  <style>
+    /* The gallery: every control of the kit, alone and in a small desk. Address switches:
+       ?theme=putty&ramp=blue-yellow&controls=knobs&motion=reduced&learn&touch&edit&off&still&all */
+    @layer sheets {
+      .g { max-inline-size: 1600px; margin-inline: auto; padding: 8px 8px 40px; display: grid; gap: 18px; --dj-pad: 12px; }
+      .g-top { display: flex; flex-wrap: wrap; align-items: end; gap: 12px 22px; padding: 12px var(--dj-pad); }
+      .g-top h1 { flex: 1 1 100%; margin: 0; font-family: var(--dj-font-display); font-size: var(--dj-t-4); font-weight: 900; line-height: 1; text-transform: uppercase; }
+      .g-top h1 small, .g h2, .g-card h3 small { font-family: var(--dj-font-num); font-size: var(--dj-t-1); font-weight: 500; letter-spacing: 0.04em; color: var(--dj-ink-2); text-transform: none; }
+      .g-top dj-legend { flex: 1 1 260px; max-inline-size: 480px; }
+      .g-tools { display: flex; flex: 1 1 100%; flex-wrap: wrap; align-items: end; gap: 12px 22px; }
+      .g-set { display: flex; flex-wrap: wrap; gap: 8px; }
+      .g-set dj-button { min-inline-size: 60px; }
+      .g h2 { margin: 6px 4px 8px; }
+      .g-main { display: grid; gap: 18px; min-inline-size: 0; }
+
+      dj-stage.g-desk { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px; }
+      .g-desk ds-deck { --ports: "out:bottom"; }
+      .g-desk ds-channel { --ports: "in:top out:bottom"; }
+      .g-info { display: flex; flex-wrap: wrap; gap: 8px 20px; }
+      .g-deck { display: grid; gap: 12px; }
+      .g-deck dj-wave[mode="close"] { block-size: 150px; }
+      .g-deck dj-wave[mode="whole"] { block-size: 64px; }
+      .g-row { display: flex; flex-wrap: wrap; align-items: start; justify-content: space-between; gap: 16px; }
+      .g-keys { display: grid; grid-template-columns: repeat(2, minmax(72px, 1fr)); gap: 10px; flex: 1 1 160px; }
+      .g-keys dj-button { min-block-size: 64px; }
+      .g-channel { display: grid; gap: 14px; }
+      .g-out { display: grid; grid-template-columns: 1fr 1fr; justify-items: center; }
+      .g-out dj-meter { align-self: stretch; }
+      .g-pads { display: grid; gap: 14px; }
+      ds-steps dj-grid { --cols: 4; gap: 8px; }
+
+      .g-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 290px), 1fr)); gap: 14px; }
+      .g-card { display: grid; align-content: start; gap: 12px; min-inline-size: 0; padding: var(--dj-pad); }
+      .g-card h3 { display: grid; gap: 4px; margin: 0; font-size: var(--dj-t-2); font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+      .g-card.g-wide { grid-column: 1 / -1; }
+      .g-keyrow { display: flex; flex-wrap: wrap; gap: 10px; }
+      .g-keyrow dj-button { min-inline-size: 64px; }
+      #w-close { block-size: 120px; }
+      #w-whole { block-size: 56px; }
+      #meter { block-size: 180px; }
+      .g-tall { block-size: 260px; }
+
+      @media (min-width: 561px) {
+        .g { padding-inline: 20px; --dj-pad: 20px; }
+        .g-top h1 { flex: 0 1 auto; margin-inline-end: auto; }
+      }
+      @media (min-width: 1000px) {
+        dj-stage.g-desk { grid-template-columns: minmax(0, 1.7fr) minmax(280px, 1fr); align-items: start; gap: 32px 40px; }
+        .g-desk ds-deck { --ports: "out:right"; --port: 120px; }
+        .g-desk ds-channel { --ports: "in:left out:bottom"; --port: 120px; }
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="g">
+    <header class="g-top dj-shell">
+      <h1>Design system <small>every control, in the theme you choose</small></h1>
+      <dj-legend></dj-legend>
+      <div class="g-tools">
+        <dj-choice id="theme" label="Theme" options=":System|olive:Olive|putty:Putty|graphite:Graphite|clay:Clay"></dj-choice>
+        <dj-choice id="ramp" label="Ramp" options="spectrum:Spectrum|blue-yellow:Blue to yellow|one-hue:One hue"></dj-choice>
+        <dj-choice id="controls" label="Controls" options="sliders:Sliders|knobs:Knobs"></dj-choice>
+        <div class="g-set">
+          <dj-button id="pause" label="Pause motion" toggle lamp></dj-button>
+          <dj-button id="learn" label="Learn" toggle lamp></dj-button>
+          <dj-button id="hands" label="Whole hands" aria="A screen worked with whole hands" toggle lamp></dj-button>
+          <dj-button id="edit" label="Edit" toggle lamp></dj-button>
+        </div>
+      </div>
+    </header>
+
+    <main class="g-main">
+      <section>
+        <h2>A small desk: a deck, a channel, pads and steps on one stand-in rig; the stage lays the cables</h2>
+        <dj-stage id="desk" class="g-desk" cables>
+          <ds-deck module="deck:A"></ds-deck>
+          <ds-channel module="ch:A"></ds-channel>
+          <ds-pads module="pads"></ds-pads>
+          <ds-steps module="steps"></ds-steps>
+        </dj-stage>
+      </section>
+
+      <section>
+        <h2>Every control alone</h2>
+        <div class="g-cards">
+          <div class="g-card dj-shell"><h3>Knob, slider skin <small>drag, tap the scale, double click, wheel after a rest, keys</small></h3>
+            <dj-knob id="k-slider" label="Gain" bands="all" scale="gain" detent></dj-knob></div>
+          <div class="g-card dj-shell" data-dj-controls="knobs"><h3>Knob, knob skin <small>a mouse drags up or right; a finger opens a straight track</small></h3>
+            <dj-knob id="k-knob" label="Mid" bands="mid" scale="gain" detent></dj-knob></div>
+          <div class="g-card dj-shell"><h3>Fader, upright <small>up is more</small></h3>
+            <dj-fader id="f-up" class="g-tall" label="Level" scale="level" default="0.8"></dj-fader></div>
+          <div class="g-card dj-shell"><h3>Fader, flat <small>right is more; also the crossfader</small></h3>
+            <dj-fader id="f-flat" label="A to B" flat></dj-fader></div>
+          <div class="g-card dj-shell"><h3>Place slider <small>the whole track: tap goes there, drag scrubs, arrows a beat</small></h3>
+            <dj-wave id="w-whole" mode="whole" slider></dj-wave></div>
+          <div class="g-card dj-shell"><h3>Place wheel <small>drag straight, sideways: right is later</small></h3>
+            <dj-ring id="ring" label="Place"></dj-ring></div>
+          <div class="g-card dj-shell"><h3>Keys <small>a toggle, a momentary key, sizes, a sign, an arrow</small></h3>
+            <div class="g-keyrow"><dj-button id="b-toggle" label="Play" toggle lamp></dj-button><dj-button id="b-moment" label="Cue" lamp></dj-button><dj-button id="b-l" label="Sync" size="l" toggle lamp></dj-button><dj-button id="b-glyph" label="+" glyph aria="Tempo up"></dj-button><dj-button id="b-arrow" arrow="forth" aria="Nudge forward"></dj-button></div></div>
+          <div class="g-card dj-shell"><h3>One of a few <small>one tab stop; arrows move and choose</small></h3>
+            <dj-choice id="choice" label="Curve" options="smooth:Smooth|sharp:Sharp|cut:Cut" value="smooth"></dj-choice></div>
+          <div class="g-card dj-shell"><h3>Grid of pads <small>any number of fingers; a light follows the sound</small></h3>
+            <dj-grid id="pads" label="Pads" columns="4"></dj-grid></div>
+          <div class="g-card dj-shell"><h3>Grid of steps <small>a step stays down</small></h3>
+            <dj-grid id="steps" label="Steps" mode="steps" columns="4"></dj-grid></div>
+          <div class="g-card dj-shell"><h3>Meter <small>three bands, peak marks, the Clip sign</small></h3>
+            <dj-meter id="meter"></dj-meter></div>
+          <div class="g-card dj-shell"><h3>Read-outs <small>numerals in real units</small></h3>
+            <div class="g-keyrow"><dj-readout id="readout" label="Time left" big value="−3:12"></dj-readout><dj-readout label="Tempo" unit="BPM" value="124.0"></dj-readout></div></div>
+          <div class="g-card dj-shell g-wide"><h3>Waveform, close-up <small>the music passes a fixed mark</small></h3>
+            <dj-wave id="w-close" mode="close"></dj-wave></div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <script type="module">
+    import { announce, clock, drive, onFrame, setControls, setMotion, setRamp, setTheme, setTouch, useRigs, axis, say } from "../src/index.js";
+    import { Deck, Rig, track } from "./stand-in.js";
+    import "./modules.js";
+
+    const ask = new URLSearchParams(location.search);
+    const root = document.documentElement;
+    const $ = (id) => document.getElementById(id);
+    const still = ask.has("still"); // decks stand still at one place: the same picture every time
+
+    // The desk's rig: a deck into a channel, and two modules of their own.
+    useRigs(() => drive(new Rig([
+      { id: "deck:A", deck: "A", controls: { tempo: 0.5 }, track: { title: "Stand-in track" } },
+      { id: "ch:A", inputs: ["deck:A"], controls: { gain: 0.5, high: 0.5, mid: 0.5, low: 0.5, level: 0.8, curve: "smooth" } },
+      { id: "pads", controls: { mode: "samples" } },
+      { id: "steps", controls: {} },
+    ])));
+    const rig = $("desk").rig;
+    if (still) Object.assign(rig.get("deck:A").deck, { playing: false, beat: 22.5 });
+    if (ask.has("off")) rig.power("ch:A", false);
+
+    // Theme, ramp, knobs or sliders: one choice each; the choice shows the attribute on the root.
+    for (const [what, set, first] of [["theme", setTheme, ""], ["ramp", setRamp, "spectrum"], ["controls", setControls, "sliders"]]) {
+      const choice = $(what);
+      set(ask.get(what) ?? first);
+      choice.value = root.getAttribute(`data-dj-${what}`) ?? "";
+      choice.addEventListener("input", () => {
+        set(choice.value);
+        announce(`${choice.text}: ${choice.chosen}`);
+      });
+    }
+    const pause = $("pause");
+    setMotion(ask.get("motion") === "reduced");
+    pause.pressed = clock.reduced;
+    pause.addEventListener("click", () => {
+      if (clock.system) return (pause.pressed = true); // the system asked for less motion: it keeps its say
+      setMotion(pause.pressed);
+      announce(clock.reduced ? "Motion paused" : "Motion on");
+    });
+    for (const [id, on, act] of [
+      ["learn", ask.has("learn"), (yes) => document.body.toggleAttribute("data-dj-learn", yes)],
+      ["hands", ask.has("touch"), (yes) => setTouch(yes)],
+      ["edit", ask.has("edit"), (yes) => document.body.toggleAttribute("data-dj-edit", yes)],
+    ]) {
+      const key = $(id);
+      act((key.pressed = on));
+      key.addEventListener("click", () => act(key.pressed));
+    }
+
+    // The controls alone share one stand-in deck; this page draws them once a frame.
+    const deck = drive(new Deck(track({ title: "Alone" }), { playing: !still, beat: still ? 37.25 : 0 }));
+    for (const id of ["w-whole", "w-close", "ring"]) $(id).deck = deck;
+    $("pads").cells = [["Kick", 60], ["Snare", 220], ["Hat", 8000], ["Bell", 2600]].map(([name, hz]) => ({ name, note: say.hz(hz), f: axis(hz) }));
+    $("steps").cells = Array.from({ length: 8 }, (_, i) => ({ name: String(i + 1), f: axis(60), label: `Step ${i + 1}` }));
+    const hit = [0, 0, 0, 0];
+    $("pads").addEventListener("dj-cell", (e) => e.detail.on && (hit[e.detail.index] = 1));
+    let energy = still ? 1 : 0;
+    onFrame((dt) => {
+      energy = deck.playing || still ? Math.min(1, energy + dt * 4) : Math.max(0, energy - dt * 2);
+      const bands = still ? { low: 0.8, mid: 0.55, high: 0.4 } : deck.bands;
+      $("k-slider").glow(bands);
+      $("k-knob").glow(bands);
+      $("meter").show(bands, dt);
+      $("w-whole").draw(1, energy);
+      $("w-close").draw(1, energy);
+      $("ring").turn(dt, 1, energy);
+      hit.forEach((level, i) => {
+        $("pads").light(i, level);
+        hit[i] = level * Math.exp(-dt / 0.35);
+      });
+    });
+    window.galleryReady = true;
+  </script>
+</body>
+</html>

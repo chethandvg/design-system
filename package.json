@@ -1,0 +1,29 @@
+{
+  "name": "@chethandvg/design-system",
+  "version": "0.1.0",
+  "description": "The shared interface kit: tokens, themes, the light formula, controls, the module frame, the stage and cables, as plain web components.",
+  "keywords": ["design-system", "web-components", "accessibility", "design-tokens", "custom-elements"],
+  "license": "Apache-2.0",
+  "author": "Chethan Dandebala Venkatarama (https://github.com/chethandvg)",
+  "homepage": "https://chethandvg.github.io/frequencies-of-life/repos/design-system/",
+  "repository": { "type": "git", "url": "git+https://github.com/chethandvg/design-system.git" },
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./core.js": "./src/core.js",
+    "./units.js": "./src/units.js",
+    "./route.js": "./src/route.js",
+    "./tokens.css": "./src/tokens.css",
+    "./kit.css": "./src/kit.css"
+  },
+  "files": ["src", "LICENSE", "NOTICE", "README.md"],
+  "sideEffects": ["./src/index.js", "*.css"],
+  "scripts": {
+    "test": "node --test --test-concurrency=1 \"test/*.test.js\"",
+    "serve": "node scripts/serve.mjs",
+    "shots": "node scripts/shots.mjs"
+  },
+  "devDependencies": {
+    "playwright": "1.65.2"
+  }
+}
