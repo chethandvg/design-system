@@ -11,13 +11,13 @@ The kit behind the project's interfaces, first the modular DJ setup: design toke
 ## Claims and evidence
 
 <!-- claims-table:start -->
-| ID | Level | Statement |
-|---|---|---|
-| ds:CABLE-SQUARE | T | A cable leaves each port straight out, runs square, and never passes through its own two modules (15,000 random desks). |
-| ds:LIGHT-FORMULA-AGREES | T | The style sheet's light formula and the canvas one agree within 2/255, in every theme and ramp, in three browser engines. |
-| ds:THEME-CONTRAST | T | Text 4.5 : 1, marks and lights 3 : 1, in every theme and ramp. |
-| ds:EVERY-HAND | T | Every kind of control answers the mouse, a finger, the wheel and the keys as the brief says (made input in headless browsers). |
-| ds:GAIN-TOP | T | A gain control at 1 adds exactly 3 dB. |
+| Claim | Level | Statement | Evidence |
+|---|---|---|---|
+| `ds:CABLE-SQUARE` | T | layCable lays a cable that leaves each port straight out, runs only in horizontal and vertical runs, and never passes through the inside of either of its own two modules, on 15,000 random pairs of modules at least 30 px apart with ports on any edge. | [`test/unit.test.js`](test/unit.test.js) |
+| `ds:LIGHT-FORMULA-AGREES` | T | The light formula of the style sheet (.dj-lit) and the one canvas drawing uses (light) give the same sRGB colour within 2 of 255 per channel, for four frequency places and three levels, in the four themes and the three ramps, in Chromium, Firefox and WebKit. | [`test/pages.test.js`](test/pages.test.js), [`test/unit.test.js`](test/unit.test.js) |
+| `ds:THEME-CONTRAST` | T | In each of the four themes and three ramps, text roles hold at least 4.5 : 1 against the body, the well and a cap, and scale marks, an unlit pipe, the danger light, the focus ring's two tones and a full light at eleven frequency places hold at least 3 : 1 against the well (scale marks also against the body), measured as WCAG contrast of the colours Chromium computes. | [`test/pages.test.js`](test/pages.test.js) |
+| `ds:EVERY-HAND` | T | Every kind of control (the knob as a slider and as a knob, the upright and the flat fader, the place slider, the Place wheel, the key, the choice and both grids) answers the mouse, a finger, the wheel and the keys as the brief says, in Chromium with made input (the place slider and the Place wheel also while the music plays; a held Enter or Space plays a pad once and flips a step once); a page that is being scrolled keeps the wheel, and Ctrl with the wheel stays the browser's zoom. A 40 px drag of a mouse or a finger moves a straight run within 0.005 (of a range of 1) of the exact one-to-one travel, and the Place wheel within 0.006 beat of it, counted from where the hand landed. A finger that moves 160 px up across a flat run, the place slider or the Place wheel scrolls the page: the flat run keeps its value, and while the music plays it loses under 0.03 beat to the place slider or the Place wheel. | [`test/controls.test.js`](test/controls.test.js) |
+| `ds:GAIN-TOP` | T | A gain control at 0.5 leaves the sound as it is and at 1 adds exactly 3 dB (within 1e-12 dB). | [`test/unit.test.js`](test/unit.test.js) |
 <!-- claims-table:end -->
 
 Levels: **P** machine-checked proof (Lean 4) · **V** verified numerics · **T** tested · **R** referenced (DOI or PMID) · **M** model assumption.
