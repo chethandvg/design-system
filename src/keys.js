@@ -146,10 +146,11 @@ export class DjGrid extends HTMLElement {
       const button = cell(e);
       if (!button) return;
       if (this.steps) return this.set(this.at(button), button.getAttribute("aria-pressed") !== "true", true);
-      // A pad pressed by a screen reader, a switch or the voice arrives as a bare click: a press and a lift.
+      // A pad pressed by a screen reader, a switch or the voice arrives as a bare click: a press and a lift,
+      // both marked bare, so that a module whose pad works while held can latch it instead.
       if (this.#mine.delete(button)) return;
-      this.#let(button, true);
-      requestAnimationFrame(() => this.#let(button, false));
+      this.#let(button, true, true);
+      requestAnimationFrame(() => this.#let(button, false, true));
     });
     // the number of columns is read when the grid changes its size, never in a frame
     new ResizeObserver(() => {
@@ -212,8 +213,8 @@ export class DjGrid extends HTMLElement {
     return (this.#cols ||= getComputedStyle(this).gridTemplateColumns.split(" ").length);
   }
 
-  send(index, on, held = 0) {
-    this.dispatchEvent(new CustomEvent("dj-cell", { bubbles: true, detail: { index, on, held } }));
+  send(index, on, held = 0, bare = false) {
+    this.dispatchEvent(new CustomEvent("dj-cell", { bubbles: true, detail: { index, on, held, bare } }));
   }
 
   /** `by` (a pointer, or the keyboard) holds `button` down, or lets go of what it held. */
@@ -229,12 +230,12 @@ export class DjGrid extends HTMLElement {
     this.#let(button, true);
   }
 
-  #let(button, on) {
+  #let(button, on, bare = false) {
     button.toggleAttribute("data-down", on);
     if (this.steps) return;
     button.setAttribute("aria-pressed", on);
     const now = performance.now();
-    this.send(this.at(button), on, on ? 0 : Math.round(now - (button.since ?? now)));
+    this.send(this.at(button), on, on ? 0 : Math.round(now - (button.since ?? now)), bare);
     button.since = now;
   }
 

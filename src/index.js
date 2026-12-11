@@ -91,8 +91,9 @@
 //                          light(i, level), set(i, on), show(states) (steps: once a frame, the row of true and false the rig holds;
 //                          every screen on the same rig then agrees), note(i, text) (also spoken), at(node) -> index, columns,
 //                          column (steps: the play column, -1 for none).
-//                          events: "dj-cell" { index, on, held } (pads: on at the press, off at the lift with the milliseconds
-//                          it was held; steps: the new state)
+//                          events: "dj-cell" { index, on, held, bare } (pads: on at the press, off at the lift with the
+//                          milliseconds it was held, bare when a screen reader, a switch or the voice pressed it with a
+//                          bare click, a press and a lift a frame later; steps: the new state)
 //   dj-meter               three band columns with peak marks, a number and the Clip sign (held a second, never flickering).
 //                          show(bands, seconds, hot, level, sides): give it a `lit` reading (rig.tap(id) or state.lit), never
 //                          `out`; `level` (0 to 1) is the number, from the engine; without it, levelOf(bands).

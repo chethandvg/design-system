@@ -6,6 +6,7 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ### Added
 
+- `dj-grid`'s `dj-cell` event says `bare: true` for the press and the lift of a bare click (a screen reader, a switch or the voice press a pad and lift it a frame later), so a module whose pad works while held can latch it instead.
 - `dj-meter sides`: a meter of two columns, the left and the right channel (a master's meters), each with its peak mark, lit as a band is in the colour of where the sound's bands sit on the ramp; `show(bands, seconds, hot, level, sides)` takes the two levels. Without them both columns show the bands' level.
 - `SCALES.filter`: a filter's one control from -1 (low-pass) through the middle to 1 (high-pass), its marks on the control and its value said as the cutoff (`say.filter`). Patchdeck wrote it into `SCALES` itself until now.
 

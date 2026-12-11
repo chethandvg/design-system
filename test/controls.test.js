@@ -631,6 +631,22 @@ describe("grid", () => {
     await blur();
   });
 
+  test("pads: a bare click (a screen reader, a switch) is a press and a lift a frame later, both marked bare; a pointer's are not", async () => {
+    await page().evaluate(() => {
+      window.bare = [];
+      document.getElementById("pads").addEventListener("dj-cell", (e) => window.bare.push([e.detail.index, e.detail.on, e.detail.bare]));
+    });
+    await page().evaluate(() => document.querySelectorAll("#pads .dj-cell")[2].click());
+    await pause(80);
+    const p3 = await centre("#pads .dj-cell", 3);
+    await page().mouse.move(p3.x, p3.y);
+    await page().mouse.down();
+    await page().mouse.up();
+    await pause(30);
+    assert.deepEqual(await page().evaluate(() => window.bare), [[2, true, true], [2, false, true], [3, true, false], [3, false, false]]);
+    await blur();
+  });
+
   test("steps: a click or Space toggles a step and it stays; arrows move by row and column", async () => {
     await listen("steps");
     const p2 = await centre("#steps .dj-cell", 2);
