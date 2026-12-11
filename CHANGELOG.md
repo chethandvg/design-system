@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+### Added
+
+- `dj-meter sides`: a meter of two columns, the left and the right channel (a master's meters), each with its peak mark, lit as a band is in the colour of where the sound's bands sit on the ramp; `show(bands, seconds, hot, level, sides)` takes the two levels. Without them both columns show the bands' level.
+- `SCALES.filter`: a filter's one control from -1 (low-pass) through the middle to 1 (high-pass), its marks on the control and its value said as the cutoff (`say.filter`). Patchdeck wrote it into `SCALES` itself until now.
+
+### Changed
+
+- `say.filter` says "Open" only in the very middle (0.5): a hair off it already filters (0.5025 is a high-pass at 21 Hz) and is said so. It said "Open" within 0.005 of the middle.
+
 ### Fixed
 
 - A double click or a finger's double tap to the default first told the value under the first click, so a sound that follows the control jumped there, for as long as the gap between the two clicks, on its way to the default. A tap on the scale of a control that goes home on a double click now shows its place at once and tells it (its "input" event) only once a second click or tap can no longer come (350 ms); a double click tells only the default.

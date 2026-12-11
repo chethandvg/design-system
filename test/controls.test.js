@@ -670,6 +670,33 @@ describe("grid", () => {
   });
 });
 
+test("a meter with sides has two columns, left and right, each as high as its own level", async () => {
+  const m = await page().evaluate(async () => {
+    const el = document.createElement("dj-meter");
+    el.setAttribute("sides", "");
+    el.style.cssText = "inline-size: 104px; block-size: 172px";
+    document.body.append(el);
+    const bands = { low: 0.6, mid: 0.3, high: 0.1 };
+    for (let i = 0; i < 10; i += 1) {
+      el.show(bands, 1 / 60, false, 0.5, [0.9, 0.25]);
+      await new Promise((r) => requestAnimationFrame(r));
+    }
+    const c = el.querySelector("canvas");
+    const ctx = c.getContext("2d");
+    // between a third and two thirds up, the left column (at 0.9) is lit and the right one (at 0.25) is not
+    const at = (fx, y) => [...ctx.getImageData(Math.round(c.width * fx), y, 1, 1).data].join();
+    let differ = 0;
+    for (let y = Math.round(c.height * 0.35); y < c.height * 0.6; y += 1) if (at(0.3, y) !== at(0.7, y)) differ += 1;
+    const out = { names: [...el.querySelectorAll(".dj-meter-bands b")].map((n) => n.textContent).join(""), label: el.getAttribute("aria-label"), peaks: el.peak.map((p) => +p.toFixed(3)), differ };
+    el.remove();
+    return out;
+  });
+  assert.equal(m.names, "LR");
+  assert.equal(m.label, "Level meter: left and right");
+  assert.deepEqual(m.peaks, [0.9, 0.25], "each column's peak mark is its own level");
+  assert.ok(m.differ > 0, "between a third and two thirds up, the left column is lit and the right is not");
+});
+
 test("no script errors while every control was worked", () => {
   assert.deepEqual(b.errors, []);
 });

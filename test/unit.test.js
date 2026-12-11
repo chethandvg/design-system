@@ -64,6 +64,11 @@ test("values are said in real units", () => {
   assert.equal(say.hz(60), "60 Hz");
   assert.equal(say.hz(1250), "1.3 kHz");
   assert.equal(say.filter(0.5), "Open");
+  // only the very middle is open: a hair off it already filters, and is said so
+  assert.equal(say.filter(0.5025), "High pass 21 Hz");
+  assert.equal(say.filter(0.4975), "Low pass 19 kHz");
+  assert.equal(SCALES.filter.text(0.25), "Low pass 632 Hz");
+  assert.equal(SCALES.filter.of(0.5), 0);
   assert.equal(say.tempo(1), "+8.0 %");
   assert.equal(say.tempo(0.5 + 0.02 / 0.16, undefined, 2), "+2.00 %");
   assert.equal(say.time(87), "1:27");

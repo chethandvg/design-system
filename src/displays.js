@@ -13,26 +13,42 @@ const BAND_F = BAND_NAMES.map((band) => BANDS[band].f);
 const PEAK_FALL = 0.5; // how much of the scale a meter's peak mark falls in a second, after its hold
 const CLIP_HOLD = 1; // seconds the Clip sign stays after the last clip
 
-/** Three columns, low, mid and high, each a comb of light slots with a peak mark; a number; the Clip sign. */
+/**
+ * Three columns, low, mid and high, each a comb of light slots with a peak mark; a number; the Clip sign.
+ * With the attribute `sides`: two columns, the left and the right channel (a master's meters), each lit
+ * in the colour of the sound's mix of bands.
+ */
 export class DjMeter extends HTMLElement {
   connectedCallback() {
     if (this.sf) return;
-    this.innerHTML = '<span class="dj-clip"><i class="dj-lit"></i>Clip</span><span class="dj-meter-well"><canvas></canvas><span class="dj-meter-bands"><b>L</b><b>M</b><b>H</b></span></span><span class="dj-c-value" aria-hidden="true">Off</span>';
+    this.sides = this.hasAttribute("sides");
+    const names = this.sides ? "<b>L</b><b>R</b>" : "<b>L</b><b>M</b><b>H</b>";
+    this.innerHTML = `<span class="dj-clip"><i class="dj-lit"></i>Clip</span><span class="dj-meter-well"><canvas></canvas><span class="dj-meter-bands">${names}</span></span><span class="dj-c-value" aria-hidden="true">Off</span>`;
     this.setAttribute("role", "img");
-    this.setAttribute("aria-label", this.getAttribute("label") ?? "Level meter: low, mid, high");
+    this.setAttribute("aria-label", this.getAttribute("label") ?? (this.sides ? "Level meter: left and right" : "Level meter: low, mid, high"));
     [this.clip, , this.num] = this.children;
     this.sf = surface(this.querySelector("canvas"));
-    Object.assign(this, { peak: [0, 0, 0], held: [0, 0, 0], hot: 0, clipped: 0, wait: 0 });
+    const n = this.sides ? 2 : 3;
+    Object.assign(this, { peak: new Array(n).fill(0), held: new Array(n).fill(0), hot: 0, clipped: 0, wait: 0 });
   }
 
-  /** `bands` is a `lit` reading; `hot` is true while the sound clips; `level` (0 to 1) is the number, if the engine gives one. */
-  show(bands, dt, hot = false, level = levelOf(bands)) {
+  /**
+   * `bands` is a `lit` reading; `hot` is true while the sound clips; `level` (0 to 1) is the number, if the
+   * engine gives one; `sides` ([left, right], each 0 to 1, lit as a band is) the two columns of a meter with
+   * the attribute `sides` (without them, both show the bands' level).
+   */
+  show(bands, dt, hot = false, level = levelOf(bands), sides = null) {
     const { peak, held, sf } = this;
-    BAND_NAMES.forEach((band, i) => {
-      if (bands[band] >= peak[i]) {
-        peak[i] = bands[band];
+    // each column: its light and the --f of its colour (a side's is where the bands' light sits on the ramp)
+    const lights = BAND_NAMES.map((band) => bands[band]);
+    const sum = lights.reduce((a, b) => a + b, 0);
+    const mix = sum > 0 ? lights.reduce((a, b, i) => a + b * BAND_F[i], 0) / sum : 0.5;
+    const cols = this.sides ? (sides ?? [levelOf(bands), levelOf(bands)]).map((v) => [v, mix]) : lights.map((v, i) => [v, BAND_F[i]]);
+    cols.forEach(([v], i) => {
+      if (v >= peak[i]) {
+        peak[i] = v;
         held[i] = time("--dj-slow") * 3; // a peak mark waits, then falls
-      } else if ((held[i] -= dt) < 0) peak[i] = Math.max(bands[band], peak[i] - dt * PEAK_FALL);
+      } else if ((held[i] -= dt) < 0) peak[i] = Math.max(v, peak[i] - dt * PEAK_FALL);
     });
     // The Clip sign is held after the last clip and then goes out slowly: it never flickers with the music.
     this.clipped = hot ? CLIP_HOLD : this.clipped - dt;
@@ -47,18 +63,18 @@ export class DjMeter extends HTMLElement {
     }
     const { ctx, w, h } = sf;
     const n = 12;
-    const key = `${BAND_NAMES.map((band, i) => `${Math.round(bands[band] * n * 4)}:${Math.round(peak[i] * h)}`).join()}|${warn}|${epoch}`;
+    const key = `${cols.map(([v, f], i) => `${Math.round(v * n * 4)}:${Math.round(f * 32)}:${Math.round(peak[i] * h)}`).join()}|${warn}|${epoch}`;
     if (!w || key === sf.key) return;
     sf.key = key;
     const [pad, top, gap] = [6, 8, 5];
-    const cw = (w - pad * 2 - gap * 2) / 3;
+    const cw = (w - pad * 2 - gap * (cols.length - 1)) / cols.length;
     const sh = (h - top - (n - 1) * 2) / n;
     ctx.clearRect(0, 0, w, h);
-    BAND_NAMES.forEach((band, i) => {
+    cols.forEach(([v, f], i) => {
       const x = pad + i * (cw + gap);
       for (let s = 0; s < n; s += 1) {
-        const on = clamp(bands[band] * n - s);
-        ctx.fillStyle = on && s === n - 1 && warn ? tone("--dj-white") : shade(BAND_F[i], on * (0.55 + 0.45 * bands[band]));
+        const on = clamp(v * n - s);
+        ctx.fillStyle = on && s === n - 1 && warn ? tone("--dj-white") : shade(f, on * (0.55 + 0.45 * v));
         ctx.beginPath();
         ctx.roundRect(x, h - (s + 1) * sh - s * 2, cw, sh, 2);
         ctx.fill();

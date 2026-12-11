@@ -557,6 +557,9 @@
     text-align: center;
     color: var(--dj-ink-2);
   }
+  /* a master's meters: two columns, left and right */
+  dj-meter[sides] .dj-meter-well { inline-size: 48px; }
+  dj-meter[sides] .dj-meter-bands { grid-template-columns: repeat(2, 1fr); }
   /* Danger is not a hue: an empty triangle fills with full-strength light, and the word is underlined. */
   .dj-clip { gap: 6px; }
   .dj-clip i {

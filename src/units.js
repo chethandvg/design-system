@@ -24,8 +24,11 @@ export const say = {
   },
   /** A frequency: "60 Hz", "1.2 kHz". */
   hz: (hz) => (hz < 1000 ? `${Math.round(hz)} Hz` : `${(hz / 1000).toFixed(hz < 10000 ? 1 : 0)} kHz`),
-  /** A filter control (0 to 1, open at 0.5): "Open", "Low pass 1.3 kHz", "High pass 200 Hz". */
-  filter: (v) => (Math.abs(v - 0.5) < 0.005 ? "Open" : v < 0.5 ? `Low pass ${say.hz(hzAt(v * 2))}` : `High pass ${say.hz(hzAt((v - 0.5) * 2))}`),
+  /**
+   * A filter control (0 to 1, open at 0.5): "Open", "Low pass 1.3 kHz", "High pass 200 Hz". Open only in the
+   * very middle, where a filter passes the sound unchanged; a hair off it already filters (a high-pass at 21 Hz).
+   */
+  filter: (v) => (v === 0.5 ? "Open" : v < 0.5 ? `Low pass ${say.hz(hzAt(v * 2))}` : `High pass ${say.hz(hzAt((v - 0.5) * 2))}`),
   /** A tempo fader (0 to 1, neutral at 0.5, plus or minus `range`): "+2.0 %"; `digits` 2 for fine work: "+2.04 %". */
   tempo: (v, range = TEMPO_RANGE, digits = 1) => say.percent((v - 0.5) * 2 * range, digits),
   percent: (part, digits = 1) => {
@@ -50,6 +53,9 @@ export const SCALES = {
   gain: { of: (v) => decibels(gainOf(v)), marks: [-Infinity, -24, -12, -6, -3, 0, 1, 2, 3], between: [-18, -9, -4.5, -1.5, 0.5, 1.5, 2.5], named: [-12, -6, 0, 3], text: say.gain },
   level: { of: decibels, marks: [-Infinity, -24, -12, -6, -3, 0], between: [-18, -9, -4.5, -1.5], named: [-24, -12, -6, 0], text: say.level },
   tempo: { of: (v) => (v - 0.5) * 2 * TEMPO, marks: run(-TEMPO, TEMPO), between: run(0.5 - TEMPO, TEMPO - 0.5), named: [-8, -4, 0, 4, 8], text: (v, fine) => say.tempo(v, TEMPO_RANGE, fine ? 2 : 1) },
+  // A filter's one control, from -1 (low-pass) through the middle (0) to 1 (high-pass): its cutoff rises on
+  // both sides of the middle, so the marks are the control's, and the value is said as the cutoff in Hz.
+  filter: { of: (v) => (v - 0.5) * 2, marks: [-1, -0.5, 0, 0.5, 1], between: [-0.75, -0.25, 0.25, 0.75], named: [], text: (v) => say.filter(v) },
 };
 
 /** Where a real value stands on a control (0 to 1): the inverse of a scale's `of`, found by halving. */

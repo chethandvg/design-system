@@ -13,7 +13,8 @@
 //   decibels(gain), gainOf(v), levelOf(bands), peakOf(track, band, from, to)
 //   lightOf(numbers, f, level, alpha)   the light formula on numbers; light(f, level, alpha) is it with the theme's numbers
 //   say.gain|level|db|hz|filter|tempo|percent|time   how a value is said, on the desk and in aria-valuetext
-//   SCALES                 the scales in real units: plain (per cent), gain, level (dB), tempo (per cent); add one, name it in "scale"
+//   SCALES                 the scales in real units: plain (per cent), gain, level (dB), tempo (per cent), filter (the control from
+//                          -1 to 1, said as its cutoff); add one, name it in "scale"
 //   TEMPO_RANGE            the Tempo fader's range (0.08: 8 % either way)
 //   layCable(a, b), strandPath(line, offset)   the way of a cable as plain geometry
 //   clock, drive(source), release(source), onFrame(fn)   the frame clock: one loop for the page. drive puts anything with
@@ -93,8 +94,11 @@
 //                          events: "dj-cell" { index, on, held } (pads: on at the press, off at the lift with the milliseconds
 //                          it was held; steps: the new state)
 //   dj-meter               three band columns with peak marks, a number and the Clip sign (held a second, never flickering).
-//                          show(bands, seconds, hot, level): give it a `lit` reading (rig.tap(id) or state.lit), never `out`;
-//                          `level` (0 to 1) is the number, from the engine; without it, levelOf(bands)
+//                          show(bands, seconds, hot, level, sides): give it a `lit` reading (rig.tap(id) or state.lit), never
+//                          `out`; `level` (0 to 1) is the number, from the engine; without it, levelOf(bands).
+//                          attribute sides: two columns, the left and the right channel (a master), from `sides` = [left,
+//                          right] (each 0 to 1, lit as a band is), each lit in the colour of where the bands' light sits
+//                          on the ramp
 //   dj-readout             attributes: label, unit, value, big (read from a step away: it grows with the module, and large on a
 //                          touch screen). set(text, weight), note(text) (the small text), notice(text) (a calm notice in place of
 //                          the label; "" takes it away)
